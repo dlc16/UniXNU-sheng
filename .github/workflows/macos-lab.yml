@@ -142,6 +142,19 @@ jobs:
             UniXNU/out/sheng/macos-27.3-26C5035r/sheng_macos/tree/.cache/xnu-work
             UniXNU/out/sheng/macos-27.3-26C5035r/sheng_macos/tree/.cache/fakeroot
             UniXNU/out/sheng/macos-27.3-26C5035r/sheng_macos/tree/build/xnu
+      - name: Seed locked FreeBSD sources
+        # The ath12k lock pins 95719d8a on releng/15.1, but the branch tip has
+        # moved to bb03631f, so fetch-sources.py's branch clone cannot match the
+        # lock. Fetch the locked commit directly; the script still verifies it.
+        working-directory: device
+        run: |
+          dep=drivers/Ath12kWifi/deps/freebsd
+          rm -rf "$dep"
+          git clone -q --depth 1 --filter=blob:none --sparse \
+            --branch releng/15.1 https://github.com/freebsd/freebsd-src.git "$dep"
+          git -C "$dep" fetch -q --depth 1 origin 95719d8a895bf8170851e9844d9b4092b1d2b6fe
+          git -C "$dep" checkout -q FETCH_HEAD
+          test "$(git -C "$dep" rev-parse HEAD)" = 95719d8a895bf8170851e9844d9b4092b1d2b6fe
       - name: Prepare installation
         working-directory: UniXNU
         run: |
